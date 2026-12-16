@@ -19,12 +19,26 @@ Also on every map:
 - **🏕️ Base Camp** – the 200 high-frequency words.
 - **A themed shop** where gems buy avatar gear: furs, tools and more.
 
-Teachers get a **dashboard** with:
+**No logins and no accounts.** Each student's progress is saved on their own iPad. Students send their teacher a screenshot of the **📋 progress report**, which shows:
 
-- class codes
-- a zone-by-zone progress grid
-- the most commonly misspelt words
-- a spreadsheet download
+- the date
+- stars for each zone
+- the words in their notebook
+- their tricky words and recent misspellings
+- their gems and how much of their village, sanctuary or lair they have built
+
+The ⚙️ menu has **Save a backup** and **Restore from a backup**, for moving progress to a new iPad or recovering it.
+
+**Term calendar:** one zone opens every Monday. Set the start date and any holiday weeks in `js/config.js`:
+
+```js
+export const TERM = {
+  start: '2027-01-04',          // Monday of week 1
+  breaks: ['2027-02-15'],       // Mondays of holiday weeks (no new zone that week)
+};
+```
+
+Add `?dev` to the address to open every zone for testing.
 
 > The word lists come from Cambridge University Press and Twinkl resources. They are for use within the school only, so keep this repository and the hosted game private to the school.
 
@@ -32,7 +46,7 @@ Teachers get a **dashboard** with:
 
 - Plain HTML, CSS and JavaScript with no build step. Open `index.html` through any static web host.
 - [three.js](https://threejs.org) draws the 3D blocky avatars. It's stored in `vendor/`.
-- [Supabase](https://supabase.com) handles sign-in (Microsoft or email link) and saves progress. The database setup is in `supabase/migrations/`.
+- Progress is saved in the browser on each iPad (no server or accounts).
 - The iPad's built-in British English voice reads the words aloud.
 - Spelling boxes switch off autocorrect. Apple Pencil handwriting (Scribble) works in every answer box.
 
@@ -42,8 +56,9 @@ Teachers get a **dashboard** with:
 | `js/data/details.js` | Meanings, example sentences and emoji for each word (**teachers: please check these**) |
 | `js/worlds.js` | World themes, zone names and spelling-pattern rules |
 | `js/avatar.js` | The 3D avatar and the shop items |
-| `js/screens/` | All the screens (start, map, play, teacher) |
-| `js/config.js` | Settings: Check delay, Challenge size, guest mode |
+| `js/screens/` | All the screens (start, map, rule intros, play, village, progress report) |
+| `js/config.js` | Settings: term calendar, Check delay, Challenge size |
+| `js/calendar.js` | Works out which zones are open each week |
 
 ## Try it on your computer
 
@@ -53,11 +68,7 @@ python3 -m http.server 8000
 
 Then open <http://localhost:8000>. Add `?dev` to the address (`http://localhost:8000/?dev`) to make Checks available straight away for testing.
 
-## Setup still to do
+## Tips for iPads
 
-1. **Host the game** on Netlify, Vercel or Cloudflare Pages. Connect this GitHub repository; no build command is needed.
-2. In **Supabase → Authentication → URL Configuration**, set the **Site URL** to the hosted address and add it to **Redirect URLs**.
-3. **Microsoft sign-in:** your IT admin registers an app in Microsoft Entra with this redirect URI:
-   `https://yhtmhtmvcvvjxahbvjav.supabase.co/auth/v1/callback`
-   Then enter the client ID, secret and tenant URL in **Supabase → Authentication → Sign In / Providers → Azure**.
-4. **Add teachers:** in **Supabase → Table Editor → `teacher_emails`**, add each teacher's school email in lower case. Those accounts become teachers automatically.
+- Ask students to add Spell Quests to their Home Screen (Share → Add to Home Screen). Safari is less likely to clear saved progress for Home Screen apps.
+- Students should **save a backup** from the ⚙️ menu now and then, especially before holidays.
