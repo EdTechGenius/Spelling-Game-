@@ -495,7 +495,7 @@ export function challengeScreen(key) {
       bumpGems(gems);
       if (stars) confetti(stars * 25);
       const nextZone = kind === 'zone' && w.zones[z.num];
-      // only say a new zone unlocked if it really is open now (class zones are opened by the teacher)
+      // only say a new zone unlocked if it really is open now (zones open week by week)
       const unlocked = stars > 0 && before === 0 && nextZone && isUnlocked(w, nextZone);
       d.stage.replaceChildren(h('div', { class: 'result' },
         h('div', { class: `gate ${stars ? 'open' : ''}` }, h('div', { class: 'gate-door l' }), h('div', { class: 'gate-door r' }), h('span', { class: 'gate-lock' }, stars ? '💎' : '🔒')),

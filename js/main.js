@@ -1,8 +1,8 @@
-import { initSession, store, sb } from './store.js';
-import { welcomeScreen, joinScreen, avatarScreen } from './screens/start.js';
+import { loadGame, hasStarted, requestPersistentStorage } from './store.js';
+import { welcomeScreen, avatarScreen } from './screens/start.js';
 import { worldsScreen, worldScreen, zoneScreen, listScreen, notebookScreen, shopScreen } from './screens/map.js';
 import { learnScreen, practiseScreen, challengeScreen, checkScreen } from './screens/play.js';
-import { teacherScreen } from './screens/teacher.js';
+import { reportScreen } from './screens/report.js';
 import { villageScreen } from './screens/village.js';
 import { introScreen } from './screens/intro.js';
 
@@ -19,18 +19,12 @@ function route() {
   if (window.speechSynthesis) window.speechSynthesis.cancel();
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   const [page, a, b] = parts;
-  const signedIn = store.user || store.guest;
-  const p = store.state.profile;
-
-  if (!signedIn) return welcomeScreen();
-  if (page === 'teacher') return teacherScreen(a);
-  if (p.role === 'teacher' && !page) return teacherScreen();
-  if (store.user && p.role === 'student' && !store.state.classes.length && !sessionStorageGet('skipJoin') && page !== 'join' && page !== 'avatar') return joinScreen();
-  if (!p.avatar && page !== 'avatar') return avatarScreen(true);
+  // first visit: welcome, then make an explorer
+  if (!hasStarted()) return page === 'avatar' ? avatarScreen(true) : welcomeScreen();
 
   switch (page) {
-    case 'join': return joinScreen();
     case 'avatar': return avatarScreen(false);
+    case 'report': return reportScreen();
     case 'world': return worldScreen(Number(a));
     case 'zone': return zoneScreen(a);
     case 'list': return listScreen(a, Number(b));
@@ -46,20 +40,8 @@ function route() {
   }
 }
 
-function sessionStorageGet(k) { try { return sessionStorage.getItem(k); } catch { return null; } }
-
 window.addEventListener('hashchange', route);
 
-(async function start() {
-  try {
-    await initSession();
-  } catch (e) {
-    console.warn(e);
-  }
-  sb.auth.onAuthStateChange(async (event) => {
-    if (event === 'SIGNED_IN' && !store.user) { await initSession(); route(); }
-  });
-  // Clear auth leftovers from the address bar after Microsoft / email sign-in
-  if (location.search.includes('code=')) history.replaceState(null, '', location.pathname + location.hash);
-  route();
-})();
+loadGame();
+requestPersistentStorage();
+route();

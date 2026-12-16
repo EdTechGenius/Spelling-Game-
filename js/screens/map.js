@@ -1,5 +1,6 @@
 import { h, mount, toast, confetti, modal } from '../ui.js';
-import { store, profile, classFor, refreshClasses, zone as zoneProgress, notebookAll, notebookEntry, buyItem, saveProfile, signOut } from '../store.js';
+import { profile, zone as zoneProgress, notebookAll, notebookEntry, buyItem, saveProfile, backupFile, restoreFrom, resetGame } from '../store.js';
+import { zonesOpen, openingDate, niceDate } from '../calendar.js';
 import { WORLDS, BASE_CAMP, findZone, patternSpan } from '../worlds.js';
 import { info } from '../data/details.js';
 import { RULES, shortRule } from '../data/rules.js';
@@ -23,18 +24,36 @@ export function topBar(extra) {
       h('button', { class: 'icon-btn', onclick: () => go('/'), title: 'Worlds' }, '🗺️'),
       h('button', { class: 'icon-btn badge-wrap', onclick: () => go('/notebook'), title: 'My spelling notebook' }, '📓',
         due ? h('span', { class: 'badge' }, due) : null),
-      p.role === 'teacher' && h('button', { class: 'icon-btn', onclick: () => go('/teacher'), title: 'Teacher dashboard' }, '🧑‍🏫'),
+      h('button', { class: 'icon-btn', onclick: () => go('/report'), title: 'My progress report' }, '📋'),
       h('button', { class: 'icon-btn', title: 'Settings', onclick: settings }, '⚙️')));
 }
 
 function settings() {
-  const close = modal(h('div', {},
-    h('h3', {}, 'Settings'),
-    store.guest && h('p', { class: 'muted' }, 'You are playing as a guest — progress is only saved on this device.'),
-    store.state.classes.length ? h('p', {}, 'Class: ', h('b', {}, store.state.classes.map((c) => c.name).join(', '))) :
-      (store.user && h('button', { class: 'btn btn-ghost', onclick: () => { close(); go('/join'); } }, '🏕️ Join a class')),
-    h('button', { class: 'btn btn-ghost', onclick: () => { close(); go('/avatar'); } }, '🎨 Change my look'),
-    h('button', { class: 'btn btn-danger', onclick: async () => { close(); await signOut(); go('/'); } }, store.guest ? 'Leave guest mode' : 'Sign out'),
+  const fileInput = h('input', { type: 'file', accept: '.json,application/json', class: 'hidden', onchange: async () => {
+    const f = fileInput.files[0];
+    if (!f) return;
+    if (!confirm('Replace the progress on this iPad with the backup file?')) return;
+    try { const p = await restoreFrom(f); close(); toast(`Progress restored for ${p.name} 🎉`, 'good'); go('/'); }
+    catch (err) { toast(err.message, 'bad'); }
+  } });
+  const close = modal(h('div', { class: 'settings' },
+    h('h3', {}, '⚙️ Settings'),
+    h('button', { class: 'btn btn-ghost', onclick: () => { close(); go('/report'); } }, '📋 My progress report'),
+    h('button', { class: 'btn btn-ghost', onclick: () => { close(); go('/avatar'); } }, '🎨 Change my look or year'),
+    h('h4', {}, '💾 Keep your progress safe'),
+    h('p', { class: 'muted small' }, 'Your progress is saved on this iPad. Add Spell Quests to your Home Screen (Share → Add to Home Screen) and save a backup now and then — you can use it to get your progress back, or move it to a new iPad.'),
+    h('button', { class: 'btn', onclick: () => {
+      const { filename, blob } = backupFile();
+      const a = h('a', { href: URL.createObjectURL(blob), download: filename });
+      document.body.append(a); a.click(); a.remove();
+      toast('Backup saved — check your Downloads 📁', 'good');
+    } }, '⬇️ Save a backup'),
+    h('button', { class: 'btn btn-ghost', onclick: () => fileInput.click() }, '📂 Restore from a backup'),
+    fileInput,
+    h('button', { class: 'btn btn-danger btn-small', onclick: () => {
+      if (!confirm('Start again from the beginning? All progress on this iPad will be deleted. (Save a backup first if you might want it back!)')) return;
+      resetGame(); close(); go('/');
+    } }, '🗑️ Start again'),
   ));
 }
 
@@ -46,15 +65,11 @@ export function dueForCheck(zoneKey) {
     ((e.status === 'pending' && new Date(e.passedAt).getTime() <= cutoff) || e.status === 'tricky'));
 }
 
-// Zones in a student's own year are opened by their teacher for the whole class.
-// Teachers, guests and students without a class unlock zones by earning a star in the one before.
+// One new zone opens every week, following the term calendar in config.js.
+// Expedition and Base Camp sets are always open.
 export function isUnlocked(world, z) {
-  const cls = classFor(world.year);
-  if (cls) return (cls.open_zones || []).includes(z.key);
-  if (profile().role === 'teacher') return true;
-  if (z.num === 1) return true;
-  const prev = world.zones[z.num - 2];
-  return zoneProgress(prev.key).stars >= 1;
+  if (!world || !z.key.startsWith('y')) return true;
+  return z.num <= zonesOpen();
 }
 
 const starsText = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
@@ -86,11 +101,9 @@ export function worldsScreen() {
 
 // ───────── world map ─────────
 
-export function worldScreen(year, refreshed = false) {
+export function worldScreen(year) {
   const w = WORLDS[year];
   if (!w) return go('/');
-  const cls = classFor(year);
-  if (!refreshed) refreshClasses().then((changed) => { if (changed && location.hash === `#/world/${year}`) worldScreen(year, true); });
   const cols = 6;
   const nodes = w.zones.map((z, i) => {
     const row = Math.floor(i / cols);
@@ -98,7 +111,7 @@ export function worldScreen(year, refreshed = false) {
     return { z, x: 8 + col * (84 / (cols - 1)), y: 14 + row * 33 };
   });
   const firstLocked = w.zones.find((z) => !isUnlocked(w, z));
-  const current = cls ? w.zones.find((z) => z.key === cls.current_zone) : w.zones.find((z) => isUnlocked(w, z) && zoneProgress(z.key).stars === 0);
+  const current = w.zones[zonesOpen() - 1]; // the zone of the week
 
   const map = h('div', { class: 'map', style: { '--sky': w.theme.sky, '--ground': w.theme.ground, '--ground2': w.theme.ground2, '--path': w.theme.path, '--accent': w.theme.accent } });
   const svgNS = 'http://www.w3.org/2000/svg';
@@ -121,12 +134,12 @@ export function worldScreen(year, refreshed = false) {
     map.append(h('button', {
       class: `node ${open ? '' : 'locked'} ${z === current ? 'current' : ''} ${prog.stars ? 'done' : ''}`,
       style: { left: x + '%', top: y + '%' },
-      onclick: () => open ? go(`/zone/${z.key}`) : toast(cls ? 'Your teacher will unlock this zone soon 🔒' : 'Get at least 1 star in the zone before to unlock this one 🔒'),
+      onclick: () => open ? go(`/zone/${z.key}`) : toast(`🔒 ${z.name} opens on ${niceDate(openingDate(z.num))}`),
     },
-    cls && z === current && h('span', { class: 'week-badge' }, '⭐ This week'),
+    z === current && h('span', { class: 'week-badge' }, '⭐ This week'),
     h('span', { class: 'node-tile' }, open ? z.num : '🔒'),
     h('span', { class: 'node-name' }, z.name),
-    h('span', { class: 'node-stars' }, open ? starsText(prog.stars) : '')));
+    open ? h('span', { class: 'node-stars' }, starsText(prog.stars)) : h('span', { class: 'node-opens' }, `Opens ${niceDate(openingDate(z.num))}`)));
   }
   void firstLocked;
 

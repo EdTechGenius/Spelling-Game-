@@ -1,6 +1,5 @@
-import { h, mount, toast, spellInputAttrs } from '../ui.js';
-import { store, startGuest, signInMicrosoft, signInEmail, joinClass, saveProfile, profile } from '../store.js';
-import { ALLOW_GUEST } from '../config.js';
+import { h, mount, toast } from '../ui.js';
+import { saveProfile, profile, restoreFrom } from '../store.js';
 import { createAvatarView, DEFAULT_AVATAR, OPTIONS, ITEMS } from '../avatar.js';
 import { WORLDS } from '../worlds.js';
 import { go, onLeave } from '../main.js';
@@ -11,16 +10,12 @@ const LABEL = {
 };
 
 export function welcomeScreen() {
-  let emailBox;
-  const emailForm = h('form', { class: 'email-form hidden', onsubmit: async (e) => {
-    e.preventDefault();
-    const email = emailBox.value.trim();
-    if (!email) return;
-    try { await signInEmail(email); toast('Check your email for a sign-in link ✉️', 'good'); }
+  const fileInput = h('input', { type: 'file', accept: '.json,application/json', class: 'hidden', onchange: async () => {
+    const f = fileInput.files[0];
+    if (!f) return;
+    try { const p = await restoreFrom(f); toast(`Welcome back, ${p.name}! Your progress is restored 🎉`, 'good'); go('/'); }
     catch (err) { toast(err.message, 'bad'); }
-  } },
-  emailBox = h('input', { type: 'email', placeholder: 'your.name@school.org', required: true, autocomplete: 'email', autocapitalize: 'none' }),
-  h('button', { class: 'btn', type: 'submit' }, 'Send link'));
+  } });
 
   mount(h('div', { class: 'welcome' },
     h('div', { class: 'welcome-sky' }, ...['☁️', '☁️', '☁️'].map((c, i) => h('span', { class: `cloud c${i}` }, c))),
@@ -29,37 +24,12 @@ export function welcomeScreen() {
         h('div', {}, h('h1', {}, 'Spell Quests'), h('p', { class: 'tagline' }, 'Explore. Spell. Collect. Build.'))),
       h('div', { class: 'world-strip' }, Object.values(WORLDS).map((w) =>
         h('div', { class: 'world-chip', style: { background: w.theme.ground } }, h('span', {}, w.icon), `Year ${w.year}`))),
-      h('button', { class: 'btn btn-ms', onclick: async () => {
-        try { await signInMicrosoft(); } catch (e) { toast('Microsoft sign-in is not switched on yet — ask your teacher. (' + e.message + ')', 'bad'); }
-      } }, h('span', { class: 'ms-logo' }, h('i'), h('i'), h('i'), h('i')), 'Continue with Microsoft'),
-      h('button', { class: 'btn btn-ghost', onclick: () => emailForm.classList.toggle('hidden') }, '✉️ Sign in with an email link'),
-      emailForm,
-      ALLOW_GUEST && h('button', { class: 'btn btn-link', onclick: () => { startGuest(); go('/'); } },
-        'Just try it out (progress saved on this device only)'),
+      h('button', { class: 'btn btn-big', onclick: () => go('/avatar') }, 'Start your quest ▶'),
+      h('p', { class: 'muted small' }, 'Your progress is saved on this iPad.'),
+      h('button', { class: 'btn btn-link', onclick: () => fileInput.click() }, '📂 I have a backup file — restore my progress'),
+      fileInput,
     ),
   ));
-}
-
-export function joinScreen() {
-  let input;
-  const submit = async (e) => {
-    e.preventDefault();
-    try {
-      const c = await joinClass(input.value);
-      toast(`Welcome to ${c.class_name}! 🎉`, 'good');
-      go('/');
-    } catch (err) { toast(err.message, 'bad'); }
-  };
-  mount(h('div', { class: 'centre-page' },
-    h('div', { class: 'card narrow' },
-      h('h2', {}, '🏕️ Join your class'),
-      h('p', {}, 'Type the class code your teacher gave you.'),
-      h('form', { onsubmit: submit, class: 'join-form' },
-        input = h('input', { class: 'code-input', placeholder: 'FOX-123', maxlength: 9, ...spellInputAttrs, autocapitalize: 'characters' }),
-        h('button', { class: 'btn', type: 'submit' }, 'Join ▶')),
-      h('button', { class: 'btn btn-link', onclick: () => { try { sessionStorage.setItem('skipJoin', '1'); } catch {} go('/'); } }, 'I don\'t have a code yet'),
-    )));
-  input.focus();
 }
 
 export function avatarScreen(firstTime) {
@@ -108,7 +78,7 @@ export function avatarScreen(firstTime) {
       swatchRow('top'), pillRow('sleeves'), pillRow('bottom'), swatchRow('bottomColour'), swatchRow('shoes'),
       pillRow('hat'), swatchRow('hatColour'), toggleRow('glasses', 'Glasses'), toggleRow('cheeks', 'Rosy cheeks'),
       ownedRow(),
-      !store.state.classes.length && h('div', { class: 'opt-row' }, h('div', { class: 'opt-label' }, 'My year'),
+      h('div', { class: 'opt-row' }, h('div', { class: 'opt-label' }, 'My year'),
         h('div', { class: 'opt-choices' }, [4, 5, 6].map((y) =>
           h('button', { class: `pill ${year === y ? 'on' : ''}`, onclick: () => { year = y; renderRows(); } }, `${WORLDS[y].icon} Year ${y}`)))),
     );
