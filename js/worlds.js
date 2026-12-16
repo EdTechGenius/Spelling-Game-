@@ -3,6 +3,7 @@ import { LISTS } from './data/lists.js';
 export const WORLDS = {
   4: {
     year: 4, name: 'Stone Age Lands', short: 'Stone Age', icon: '🪨',
+    cover: 'assets/covers/y4-cave-hands.jpg', coverPos: '60% 45%',
     blurb: 'Forests, plains and caves. Earn furs, tools and turn your camp into a village!',
     theme: { sky: '#bfe6ff', ground: '#8fcf6b', ground2: '#78b85a', path: '#d9c08a', accent: '#c46b2c' },
     zones: LISTS.y4, expedition: LISTS.s34,
@@ -10,6 +11,7 @@ export const WORLDS = {
   },
   5: {
     year: 5, name: 'Outback Expedition', short: 'Outback', icon: '🦘',
+    cover: 'assets/covers/y5-outback.jpg', coverPos: '50% 30%',
     blurb: 'Red sand, gorges and billabongs. Become a ranger and build a wildlife sanctuary!',
     theme: { sky: '#ffe2b8', ground: '#e0894a', ground2: '#c9733a', path: '#f3d29b', accent: '#a84a1f' },
     zones: LISTS.y5, expedition: LISTS.s56,
@@ -17,6 +19,7 @@ export const WORLDS = {
   },
   6: {
     year: 6, name: 'Volcano Depths', short: 'Volcano', icon: '🌋',
+    cover: 'assets/covers/y6-volcano.jpg', coverPos: '45% 45%',
     blurb: 'Volcanoes, sky islands and caves. Mine gems and build your secret underground lair!',
     theme: { panel: '#ffe9db', sky: '#3a2f4f', ground: '#5b4a5e', ground2: '#4a3b4d', path: '#d8743a', accent: '#ff7b2e' },
     zones: LISTS.y6, expedition: LISTS.s56,

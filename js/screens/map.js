@@ -85,7 +85,7 @@ export function worldsScreen() {
       const mine = p.year === w.year;
       return h('button', { class: `world-card ${mine ? 'mine' : ''}`, style: { '--sky': w.theme.sky, '--ground': w.theme.ground, '--accent': w.theme.accent },
         onclick: () => go(`/world/${w.year}`) },
-        h('div', { class: 'wc-art' }, h('span', { class: 'wc-icon' }, w.icon), w.deco.slice(0, 5).map((d, i) => h('span', { class: `wc-deco d${i}` }, d))),
+        h('div', { class: 'wc-art wc-photo', style: { backgroundImage: `url(${w.cover})`, backgroundPosition: w.coverPos } }, h('span', { class: 'wc-badge' }, w.icon)),
         h('div', { class: 'wc-body' },
           h('div', { class: 'wc-year' }, `Year ${w.year}`, mine && h('span', { class: 'tag' }, 'My year')),
           h('h3', {}, w.name), h('p', {}, w.blurb),
