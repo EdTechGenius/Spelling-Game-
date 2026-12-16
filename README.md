@@ -56,8 +56,9 @@ Add `?dev` to the address to open every zone for testing.
 | `js/data/details.js` | Meanings, example sentences and emoji for each word (**teachers: please check these**) |
 | `js/worlds.js` | World themes, zone names and spelling-pattern rules |
 | `js/avatar.js` | The 3D avatar and the shop items |
-| `js/screens/` | All the screens (start, map, play, teacher) |
+| `js/screens/` | All the screens (start, map, rule intros, play, village, progress report) |
 | `js/config.js` | Settings: term calendar, Check delay, Challenge size |
+| `js/calendar.js` | Works out which zones are open each week |
 
 ## Try it on your computer
 
