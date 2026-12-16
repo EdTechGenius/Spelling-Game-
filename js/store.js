@@ -17,7 +17,29 @@ function save() {
   try { localStorage.setItem(KEY, JSON.stringify(store.state)); } catch { /* storage unavailable */ }
 }
 
+// Progress saved by the old signed-in version lived under 'spellquests:<account id>'.
+// Carry the biggest one over the first time, and forget the old sign-in.
+function migrateSignedInProgress() {
+  try {
+    if (localStorage.getItem(KEY)) return;
+    let best = null;
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (/^spellquests:[0-9a-f-]{36}$/.test(k)) {
+        const v = localStorage.getItem(k);
+        if (!best || v.length > best.length) best = v;
+      }
+    }
+    if (best) localStorage.setItem(KEY, best);
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (/^sb-.*-auth-token$/.test(k)) localStorage.removeItem(k);
+    }
+  } catch { /* storage unavailable */ }
+}
+
 export function loadGame() {
+  migrateSignedInProgress();
   try {
     const raw = localStorage.getItem(KEY);
     store.state = raw ? { ...blank(), ...JSON.parse(raw) } : blank();
